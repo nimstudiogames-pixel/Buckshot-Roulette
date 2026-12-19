@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>باشکات رولت — نسخه سینمایی ۱۱</title>
+<link rel="manifest" href="./manifest.json">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #030304; color: #eceee8;
+    font-family: Tahoma, system-ui, sans-serif;
+    overflow: hidden; display: flex; justify-content: center; align-items: center;
+  }
+  .app {
+    width: 100%; max-width: 460px; height: 100dvh; max-height: 920px;
+    position: relative; overflow: hidden; background: #040405;
+    display: flex; flex-direction: column;
+    box-shadow: 0 0 80px rgba(0,0,0,0.98);
+  }
+  .topbar {
+    position: relative; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #121010, #090808);
+    border-bottom: 1px solid #2c2424; font-size: 12px;
+  }
+  .hp-strip { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+  .hp-pip {
+    width: 11px; height: 16px; background: #1c1919; border: 1px solid #3c3434; border-radius: 2px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.85);
+    transition: all 0.25s ease;
+  }
+  .hp-pip.player { background: linear-gradient(180deg, #e24a3b, #7d1710); border-color: #ff9a90; box-shadow: 0 0 6px rgba(226,74,59,0.5); }
+  .hp-pip.dealer { background: linear-gradient(180deg, #749b56, #2d471c); border-color: #b4d89c; box-shadow: 0 0 6px rgba(116,155,86,0.45); }
+  .top-btns { display: flex; gap: 6px; }
+  .sound-btn {
+    background: #1a1616; border: 1px solid #3a3030; color: #eceee8;
+    border-radius: 7px; padding: 4px 8px; font-family: inherit; cursor: pointer;
+  }
+  .viewport { position: relative; flex: 1; width: 100%; overflow: hidden; background: #030202; }
+  canvas#gameCanvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+  .hud-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 15;
+    padding: 6px 10px 8px;
+    background: linear-gradient(to top, rgba(4,3,3,0.96) 74%, rgba(4,3,3,0.55) 92%, transparent 100%);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .status-strip { display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .shells-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(16,13,13,0.92); border: 1px solid #443434; border-radius: 999px;
+    padding: 3px 12px; font-size: 11px; font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+  }
+  .shell-dot { display: inline-block; width: 8px; height: 12px; border-radius: 2px; vertical-align: middle; margin-left: 4px; }
+  .shell-dot.live { background: linear-gradient(180deg, #e04638, #8a1d14); border-top: 2px solid #e2be52; }
+  .shell-dot.blank { background: linear-gradient(180deg, #4b94bd, #23516b); border-top: 2px solid #c2e2f5; }
+  .saw-badge {
+    display: none; background: rgba(160,30,20,0.92); color: #ffd4c8;
+    border: 1px solid #ff7b6b; border-radius: 999px; padding: 2px 9px;
+    font-size: 11px; font-weight: 900;
+  }
+  .saw-badge.show { display: inline-block; }
+
+  .log-box {
+    text-align: center; font-size: 12px; font-weight: 700; min-height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(16,12,12,0.92); border: 1px solid #3a2e2e; border-radius: 8px; padding: 4px 10px;
+  }
+  .log-box.live { color: #ff8177; border-color: rgba(210,60,48,0.75); }
+  .log-box.blank { color: #9fd2f0; border-color: rgba(75,148,189,0.75); }
+  .log-box.info { color: #e5c45e; border-color: rgba(229,196,94,0.6); }
+
+  .player-items-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; min-height: 48px; }
+  .item-3d {
+    height: 48px;
+    background: linear-gradient(170deg, #2d2626, #141010 75%, #0c0909);
+    border: 1px solid #524242; border-bottom: 3px solid #090606;
+    border-radius: 7px; color: #eceee8;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 700;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.75);
+  }
+  .item-3d:active:not(:disabled) { transform: translateY(2px); }
+  .item-3d:hover:not(:disabled) { border-color: #d4af37; }
+  .item-3d:disabled { opacity: 0.35; cursor: default; }
+  .item-3d.empty { background: rgba(14,12,12,0.45); border: 1px dashed #2e2626; box-shadow: none; pointer-events: none; }
+
+  .controls {
+    position: relative; z-index: 20;
+    padding: 8px 10px 14px; background: #060505; border-top: 1px solid #2a2020;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+  }
+  .action-btn {
+    padding: 13px 8px; border-radius: 10px; font-family: inherit;
+    font-size: 14px; font-weight: 900; cursor: pointer; border: 1px solid transparent;
+  }
+  .action-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+  .btn-dealer {
+    background: linear-gradient(180deg, #b8281e, #6e120c);
+    border-color: #ea6c62; color: #fff;
+    box-shadow: 0 4px 18px rgba(184,40,30,0.35);
+  }
+  .btn-self {
+    background: linear-gradient(180deg, #2c2828, #161212);
+    border-color: #544646; color: #eceee8;
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 28%, rgba(46,12,10,0.92), rgba(2,2,3,0.98) 70%);
+    z-index: 80; display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
+    padding: 18px 24px 28px; text-align: center; gap: 10px;
+    transition: opacity 0.6s ease;
+  }
+  canvas#menuMonsterCanvas {
+    width: 240px; height: 220px; display: block; image-rendering: pixelated;
+    filter: drop-shadow(0 0 22px rgba(210, 42, 32, 0.38));
+    margin-top: 6px;
+  }
+  .overlay h1 {
+    margin: 0; font-size: 32px; color: #e03c30; letter-spacing: 1px;
+    text-shadow: 0 0 24px rgba(224,60,48,0.65);
+  }
+  .overlay p { margin: 0; font-size: 13.5px; color: #bca8a8; line-height: 1.7; max-width: 340px; }
+  .start-btn {
+    margin-top: 8px;
+    background: linear-gradient(180deg, #c93024, #7a140e); color: #fff; border: 1px solid #ff8c82;
+    border-radius: 12px; padding: 14px 46px; font-family: inherit;
+    font-size: 17px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 26px rgba(201,48,36,0.48);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .start-btn:hover { transform: scale(1.04); box-shadow: 0 10px 30px rgba(220,52,40,0.65); }
+  .start-btn:active { transform: scale(0.97); }
+  .menu-hint { font-size: 11px; color: #6e5c58; margin-top: auto; }
+  .creator-btn {
+    background: rgba(24, 18, 18, 0.9); color: #d8c2b4; border: 1px solid #5a4440;
+    border-radius: 10px; padding: 9px 26px; font-family: inherit;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+  .creator-btn:hover { border-color: #d4af37; transform: scale(1.03); }
+  .creator-modal {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(0, 0, 0, 0.84);
+    display: none; justify-content: center; align-items: center; padding: 20px;
+  }
+  .creator-modal.show { display: flex; }
+  .creator-card {
+    width: 100%; max-width: 320px;
+    background: linear-gradient(180deg, #1b1313, #0d0909);
+    border: 1px solid #6e4842; border-radius: 14px;
+    padding: 22px 18px; text-align: center;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .creator-card h3 { margin: 0; color: #e6c665; font-size: 18px; }
+  .creator-card .email {
+    direction: ltr; unicode-bidi: isolate;
+    font-family: monospace; font-size: 13px; color: #ff9c8e;
+    background: rgba(255,255,255,0.04); padding: 7px 10px; border-radius: 8px;
+    border: 1px solid rgba(255,156,142,0.25);
+  }
+  .creator-close {
+    margin-top: 6px; background: #2d1c1b; color: #eceee8;
+    border: 1px solid #694440; border-radius: 8px; padding: 8px 18px;
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  canvas#jumpscareCanvas {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    z-index: 140; display: none; pointer-events: none;
+    background: #050000;
+  }
+  .intro-skip {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 90; background: rgba(20,16,16,0.85); color: #c8b8a8;
+    border: 1px solid #4a3a36; border-radius: 999px; padding: 6px 16px;
+    font-family: inherit; font-size: 12px; cursor: pointer; display: none;
+  }
+  .intro-skip.show { display: block; }
+  .cuff-pill {
+    position: absolute; top: 10px; right: 12px; z-index: 16;
+    background: rgba(58,43,16,0.92); color: #e8c762; border: 1px solid #d4af37;
+    font-size: 11px; padding: 3px 8px; border-radius: 6px; display: none;
+  }
+  .cuff-pill.show { display: inline-block; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="hp-strip"><span>هیولا:</span><div id="dealerHp" style="display:flex;gap:3px;"></div></div>
+    <span style="color:#d4af37;font-weight:900;" id="roundLabel">راند ۱/۳</span>
+    <div class="hp-strip"><span>شما:</span><div id="playerHp" style="display:flex;gap:3px;"></div></div>
+    <div class="top-btns">
+      <button class="sound-btn" id="musicToggle" type="button" title="موزیک پس‌زمینه">🎵</button>
+      <button class="sound-btn" id="soundToggle" type="button" title="افکت‌های صوتی">🔊</button>
+    </div>
+  </div>
+
+  <div class="viewport">
+    <span class="cuff-pill" id="dealerCuffTag">⛓ دستبند</span>
+    <span class="cuff-pill" id="playerCuffTag" style="top:auto;bottom:142px;left:12px;right:auto;">⛓ دستبند</span>
+    <canvas id="gameCanvas" width="460" height="620"></canvas>
+    <div class="hud-bottom" id="hudBottom">
+      <div class="status-strip">
+        <div class="shells-bar">
+          <span><i class="shell-dot live"></i><span id="liveCount">?</span> جنگی</span>
+          <span style="color:#555">|</span>
+          <span><i class="shell-dot blank"></i><span id="blankCount">?</span> مشقی</span>
+        </div>
+        <span class="saw-badge" id="sawBadge">🪚 ۲× آسیب</span>
+      </div>
+      <div class="log-box" id="logBox">آماده شروع</div>
+      <div class="player-items-row" id="playerItems"></div>
+    </div>
+  </div>
+
+  <div class="controls" id="controlsBar">
+    <button class="action-btn btn-dealer" id="shootDealerBtn" type="button" disabled>🎯 شلیک به هیولا</button>
+    <button class="action-btn btn-self" id="shootSelfBtn" type="button" disabled>🫣 شلیک به خودت</button>
+  </div>
+
+  <button class="intro-skip" id="skipIntroBtn" type="button">رد کردن اینترو ⏭</button>
+
+  <div class="overlay" id="overlay">
+    <canvas id="menuMonsterCanvas" width="240" height="220"></canvas>
+    <h1 id="overlayTitle">باشکات رولت</h1>
+    <p id="overlayDesc"></p>
+    <button class="start-btn" id="startBtn" type="button">شروع بازی</button>
+    <button class="creator-btn" id="creatorBtn" type="button">سازنده</button>
+  </div>
+
+  <div class="creator-modal" id="creatorModal" role="dialog" aria-modal="true">
+    <div class="creator-card">
+      <h3>سازنده نیما واسعی</h3>
+      <div class="email">nimstudiogames@gmail.com</div>
+      <button class="creator-close" id="creatorCloseBtn" type="button">بستن</button>
+    </div>
+  </div>
+
+  <canvas id="jumpscareCanvas" width="460" height="820"></canvas>
+</div>
+
+<script>
+(function() {
+  var audioCtx = null, soundEnabled = true, musicEnabled = true, musicTimer = null, musicStep = 0;
+  var masterGain = null, musicGain = null;
+
+  function initAudio() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.95;
+        masterGain.connect(audioCtx.destination);
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = musicEnabled ? 0.22 : 0.0;
+        musicGain.connect(masterGain);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      startIndustrialMusic();
+    } catch (e) {}
+  }
+
+  function startIndustrialMusic() {
+    if (musicTimer || !audioCtx) return;
+    var bassNotes = [55, 55, 65.41, 55, 49, 49, 58.27, 55];
+    var arpNotes = [220, 277.18, 329.63, 277.18, 196, 246.94, 293.66, 220];
+    musicTimer = setInterval(function() {
+      if (!musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      var now = audioCtx.currentTime;
+
+      var bo = audioCtx.createOscillator();
+      var bf = audioCtx.createBiquadFilter();
+      var bg = audioCtx.createGain();
+      bo.type = 'sawtooth';
+      bo.frequency.setValueAtTime(bassNotes[musicStep % bassNotes.length], now);
+      bf.type = 'lowpass';
+      bf.frequency.setValueAtTime(190, now);
+      bf.frequency.exponentialRampToValueAtTime(75, now + 0.34);
+      bg.gain.setValueAtTime(0.28, now);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      bo.connect(bf); bf.connect(bg); bg.connect(musicGain);
+      bo.start(now); bo.stop(now + 0.38);
+
+      if (musicStep % 2 === 0) {
+        var ao = audioCtx.createOscillator();
+        var ag = audioCtx.createGain();
+        ao.type = 'triangle';
+        ao.frequency.setValueAtTime(arpNotes[(musicStep / 2) % arpNotes.length], now);
+        ag.gain.setValueAtTime(0.09, now);
+        ag.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        ao.connect(ag); ag.connect(musicGain);
+        ao.start(now); ao.stop(now + 0.24);
+      }
+
+      if (musicStep % 4 === 0) {
+        var ko = audioCtx.createOscillator();
+        var kg = audioCtx.createGain();
+        ko.type = 'sine';
+        ko.frequency.setValueAtTime(95, now);
+        ko.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+        kg.gain.setValueAtTime(0.32, now);
+        kg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        ko.connect(kg); kg.connect(musicGain);
+        ko.start(now); ko.stop(now + 0.2);
+      }
+
+      musicStep++;
+    }, 380);
+  }
+
+  function playTone(freq, type, duration, vol, slideTo) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+      g.gain.setValueAtTime(vol || 0.14, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      o.connect(g); g.connect(masterGain);
+      o.start(); o.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function playNoise(duration, vol, filterFreq, highpassFreq) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      var buf = audioCtx.createBuffer(1, audioCtx.sampleRate * duration, audioCtx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var n = audioCtx.createBufferSource(); n.buffer = buf;
+      var lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(filterFreq || 1700, audioCtx.currentTime);
+      lp.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + duration);
+      var g = audioCtx.createGain(); g.gain.setValueAtTime(vol || 0.48, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      if (highpassFreq) {
+        var hp = audioCtx.createBiquadFilter(); hp.type = 'highpass';
+        hp.frequency.setValueAtTime(highpassFreq, audioCtx.currentTime);
+        n.connect(hp); hp.connect(lp);
+      } else {
+        n.connect(lp);
+      }
+      lp.connect(g); g.connect(masterGain);
+      n.start();
+    } catch (e) {}
+  }
+
+  function sfxDoorOpen() { playTone(110, 'sawtooth', 0.65, 0.12, 58); playNoise(0.5, 0.16, 420); }
+  function sfxFootstep() { playNoise(0.09, 0.18, 280); playTone(68, 'sine', 0.08, 0.16, 40); }
+  function sfxLampClick() { playTone(1200, 'square', 0.03, 0.14, 420); playTone(820, 'triangle', 0.06, 0.08, 180); }
+  function sfxLive() { playNoise(0.55, 0.72, 2300); playTone(88, 'sawtooth', 0.32, 0.38, 26); }
+  function sfxBlank() { playTone(740, 'triangle', 0.06, 0.24, 180); setTimeout(function(){ playTone(420, 'square', 0.04, 0.11, 130); }, 55); }
+  function sfxRack() { playTone(290, 'square', 0.07, 0.11, 460); setTimeout(function(){ playTone(450, 'square', 0.08, 0.11, 200); }, 90); }
+  function sfxSaw() { playNoise(0.35, 0.38, 2600); playTone(210, 'sawtooth', 0.32, 0.16, 130); }
+  function sfxItem() { playTone(560, 'sine', 0.09, 0.12, 820); }
+  function sfxShellDrop() { playTone(980, 'triangle', 0.05, 0.08, 520); setTimeout(function(){ playTone(720, 'triangle', 0.04, 0.05, 420); }, 85); }
+  function sfxPartyHorn() {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach(function(freq, idx) {
+        var t0 = now + idx * 0.16;
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq, t0);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.18, t0 + 0.12);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
+        o.connect(g); g.connect(masterGain);
+        o.start(t0); o.stop(t0 + 0.16);
+      });
+    } catch (e) {}
+  }
+
+  function sfxJumpscare() {
+    if (!soundEnabled || !audioCtx) return;
+    playNoise(0.95, 0.95, 4200, 350);
+    [145, 208, 311, 622, 932].forEach(function(f, i) {
+      playTone(f, i % 2 === 0 ? 'sawtooth' : 'square', 0.85, 0.25, f * 1.55);
+    });
+  }
+
+  function sfxCuff() {
+    playTone(1850, 'square', 0.03, 0.08, 920);
+    setTimeout(function(){ playTone(2400, 'triangle', 0.04, 0.1, 1100); }, 55);
+    setTimeout(function(){ playTone(1450, 'square', 0.05, 0.09, 680); }, 140);
+  }
+
+  function sfxCigDrag() {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      // 1. صدای فندک/کبریت ظریف (تیک فلزی کوتاه بدون نویز سنگین)
+      playTone(4200, 'triangle', 0.018, 0.06, 2800);
+      setTimeout(function() { playTone(3100, 'sine', 0.022, 0.04, 1900); }, 28);
+
+      // 2. صدای نرم کام گرفتن و سوختن توتون (فیلتر bandpass با حجم کم و fade-in تدریجی)
+      setTimeout(function() {
+        var dur = 0.65;
+        var buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) {
+          d[i] = (Math.random() * 2 - 1) * (Math.random() > 0.992 ? 1.8 : 0.45);
+        }
+        var n = audioCtx.createBufferSource(); n.buffer = buf;
+        var bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1400, audioCtx.currentTime);
+        bp.frequency.linearRampToValueAtTime(950, audioCtx.currentTime + dur);
+        bp.Q.value = 1.6;
+        var g = audioCtx.createGain();
+        var now = audioCtx.currentTime;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.09, now + 0.18);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        n.connect(bp); bp.connect(g); g.connect(masterGain);
+        n.start(now); n.stop(now + dur + 0.02);
+      }, 140);
+
+      // 3. صدای آرام بیرون دادن دود (نفس نرم با فیلتر پایین‌گذر ملایم)
+      setTimeout(function() {
+        var dur = 0.85;
+        var buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        var n = audioCtx.createBufferSource(); n.buffer = buf;
+        var lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(750, audioCtx.currentTime);
+        lp.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + dur);
+        var g = audioCtx.createGain();
+        var now = audioCtx.currentTime;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.07, now + 0.22);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        n.connect(lp); lp.connect(g); g.connect(masterGain);
+        n.start(now); n.stop(now + dur + 0.02);
+      }, 860);
+    } catch (e) {}
+  }
+
+  var ITEM_ICONS = { glass: '🔍', soda: '🥤', cig: '🚬', saw: '🪚', cuffs: '⛓' };
+  var ITEM_NAMES = { glass: 'ذره‌بین', soda: 'نوشابه', cig: 'سیگار', saw: 'اره', cuffs: 'دستبند' };
+  var ITEM_KEYS = ['glass', 'soda', 'cig', 'saw', 'cuffs'];
+
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas ? canvas.getContext('2d') : null;
+  var menuCanvas = document.getElementById('menuMonsterCanvas');
+  var mctx = menuCanvas ? menuCanvas.getContext('2d') : null;
+  var jumpCanvas = document.getElementById('jumpscareCanvas');
+  var jctx = jumpCanvas ? jumpCanvas.getContext('2d') : null;
+  var jumpscareTimer = 0, partyHornTimer = 0;
+
+  var intro = { active: false, phase: 0, timer: 0, lampOn: 0, stepAccum: 0, doorOpen: 0 };
+  var overlayMode = 'start';
+
+  var anim = {
+    mode: 'idle', t: 0, modeT: 0,
+    flashRed: 0, flashWhite: 0, flashGreen: 0, shake: 0,
+    muzzleFlash: 0, bloodAlpha: 0, selfBlackout: 0,
+    knownShell: null, smoke: [], sparks: [], ejects: [], reloadPreview: [],
+    // چراغ‌ها در اکثریت زمان خاموش هستند (0) و فقط بعضی وقت‌ها روشن می‌شوند (1)
+    leftLamp: 0, rightLamp: 0, leftLampTimer: 0, rightLampTimer: 0
+  };
+
+  var state = {
+    round: 1, maxRounds: 3, playerHp: 2, dealerHp: 2, maxHp: 2,
+    shells: [], turn: 'player', sawed: false,
+    playerCuffed: false, dealerCuffed: false,
+    playerItems: [], dealerItems: [], dealerKnownShell: null, busy: false
+  };
+
+  function byId(id) { return document.getElementById(id); }
+  function sleep(ms) { return new Promise(function(r){ setTimeout(r, ms); }); }
+  function setLog(msg, cls) {
+    var el = byId('logBox');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'log-box' + (cls ? ' ' + cls : '');
+  }
+  function setMode(m) { anim.mode = m; anim.modeT = 0; }
+
+  function spawnEjectedShell(type, x, y, vx, vy) {
+    anim.ejects.push({ type: type, x: x, y: y, vx: vx, vy: vy, rot: 0, vr: (Math.random() > 0.5 ? 1 : -1) * 0.28, life: 1.0 });
+    sfxShellDrop();
+  }
+  function spawnSparks(x, y, count) {
+    for (var i = 0; i < count; i++) {
+      anim.sparks.push({ x: x, y: y, vx: (Math.random() - 0.5) * 9, vy: -2 - Math.random() * 6, a: 1.0 });
+    }
+  }
+  function spawnMuzzleSmoke(x, y, count) {
+    for (var i = 0; i < count; i++) {
+      anim.smoke.push({
+        x: x + (Math.random() - 0.5) * 28,
+        y: y + (Math.random() - 0.5) * 18,
+        r: 8 + Math.random() * 14,
+        a: 0.65
+      });
+    }
+  }
+
+  var tablePatches = [];
+  for (var i = 0; i < 65; i++) {
+    tablePatches.push({
+      x: Math.random(), y: Math.random(),
+      w: 0.02 + Math.random() * 0.09,
+      h: 0.03 + Math.random() * 0.12,
+      c: Math.random() > 0.45 ? 'rgba(90, 52, 42, 0.35)' : 'rgba(28, 34, 24, 0.42)'
+    });
+  }
+
+  function drawSpotlight(cx, cy, dir, lightPower) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(dir, 1);
+
+    if (lightPower > 0.2) {
+      var glow = ctx.createRadialGradient(-8, 0, 4, -8, 0, 105);
+      glow.addColorStop(0, 'rgba(240, 232, 180, ' + (0.34 * lightPower) + ')');
+      glow.addColorStop(0.5, 'rgba(200, 180, 120, ' + (0.12 * lightPower) + ')');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(-8, 0, 105, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = '#252628'; ctx.strokeStyle = '#0e0e0f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#333438';
+    ctx.beginPath(); ctx.moveTo(-18, -22); ctx.lineTo(-44, -40); ctx.lineTo(-28, -50); ctx.lineTo(-4, -26); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(18, -22); ctx.lineTo(44, -36); ctx.lineTo(36, -48); ctx.lineTo(6, -24); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-22, 18); ctx.lineTo(-46, 38); ctx.lineTo(-32, 48); ctx.lineTo(-6, 24); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(20, 18); ctx.lineTo(42, 36); ctx.lineTo(28, 48); ctx.lineTo(4, 24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#08080a'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+    if (lightPower > 0.08) {
+      ctx.fillStyle = 'rgba(255, 248, 200, ' + (0.85 * lightPower) + ')';
+      ctx.beginPath(); ctx.arc(-2, 0, 10, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawShellCounterDevice(x, y, lightPower) {
+    var liveN = state.shells.filter(function(s){ return s === 'live'; }).length;
+    var blankN = state.shells.filter(function(s){ return s === 'blank'; }).length;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.beginPath(); ctx.roundRect(-36, -4, 76, 56, 6); ctx.fill();
+
+    var bodyG = ctx.createLinearGradient(-34, -46, 34, 46);
+    bodyG.addColorStop(0, '#3a3430');
+    bodyG.addColorStop(0.5, '#25201e');
+    bodyG.addColorStop(1, '#141110');
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = '#5c4e46';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-36, -34, 72, 74, 7); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#6c625b';
+    [[-30, -28], [30, -28], [-30, 34], [30, 34]].forEach(function(pt) {
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 2.2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.fillStyle = '#070907';
+    ctx.strokeStyle = '#181e18';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-29, -24, 58, 46, 4); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(90, 200, 120, 0.04)';
+    for (var sy = -22; sy < 20; sy += 4) ctx.fillRect(-28, sy, 56, 1.5);
+
+    if (lightPower > 0.1) {
+      ctx.fillStyle = '#ff4b3e';
+      ctx.fillRect(-23, -16, 10, 12);
+      ctx.fillStyle = '#d4b856';
+      ctx.fillRect(-23, -6, 10, 3);
+      ctx.font = 'bold 14px monospace';
+      ctx.fillStyle = '#ff6b5e';
+      ctx.textAlign = 'left';
+      ctx.fillText('x' + liveN, -8, -4);
+
+      ctx.strokeStyle = '#243024';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-24, 1); ctx.lineTo(24, 1); ctx.stroke();
+
+      ctx.fillStyle = '#3f95c4';
+      ctx.fillRect(-23, 5, 10, 12);
+      ctx.fillStyle = '#b9e0f5';
+      ctx.fillRect(-23, 15, 10, 3);
+      ctx.fillStyle = '#6ec3f0';
+      ctx.fillText('x' + blankN, -8, 17);
+    }
+
+    ctx.fillStyle = (Math.floor(anim.t * 2) % 2 === 0 && lightPower > 0.2) ? '#6de06d' : '#1b361b';
+    ctx.beginPath(); ctx.arc(-20, 31, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8b7d72';
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('SHELLS', 6, 33);
+
+    ctx.restore();
+  }
+
+  function drawRoomBackground(w, h, lightPower) {
+    var bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.3, 40, w * 0.5, h * 0.4, h * 0.72);
+    bgGrad.addColorStop(0, '#000000');
+    bgGrad.addColorStop(0.55, lightPower > 0.2 ? '#120808' : '#050303');
+    bgGrad.addColorStop(1, lightPower > 0.2 ? '#260b0a' : '#090404');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#1b1111'; ctx.fillRect(0, 0, w, h * 0.14);
+    ctx.strokeStyle = '#331d1d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, h * 0.13); ctx.lineTo(w, h * 0.13); ctx.stroke();
+
+    ctx.strokeStyle = '#2d2b2b'; ctx.lineWidth = 3.5;
+    for (var c = 0; c < 4; c++) {
+      ctx.beginPath();
+      ctx.moveTo(20 + c * 15, h * 0.11);
+      ctx.quadraticCurveTo(w * 0.5, h * (0.20 + c * 0.03), w - 20 - c * 12, h * 0.12);
+      ctx.stroke();
+    }
+
+    drawSpotlight(w * 0.22, h * 0.29, 1, lightPower * anim.leftLamp);
+    drawSpotlight(w * 0.78, h * 0.29, -1, lightPower * anim.rightLamp);
+
+    ctx.save();
+    ctx.fillStyle = '#1e1918'; ctx.fillRect(0, h * 0.34, 62, 118);
+    ctx.fillStyle = '#38302d'; ctx.fillRect(4, h * 0.36, 48, 42);
+    ctx.fillStyle = '#121010'; ctx.beginPath(); ctx.arc(28, h * 0.40, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a2422'; ctx.fillRect(6, h * 0.44, 44, 18);
+    ctx.fillStyle = '#6c625e'; ctx.fillRect(10, h * 0.455, 36, 3);
+    ctx.restore();
+
+    var tableY = h * 0.53;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(w * 0.14, tableY); ctx.lineTo(w * 0.86, tableY);
+    ctx.lineTo(w + 26, h + 10); ctx.lineTo(-26, h + 10);
+    ctx.closePath();
+
+    var tblGrad = ctx.createLinearGradient(0, tableY, 0, h);
+    tblGrad.addColorStop(0, '#363b2d'); tblGrad.addColorStop(0.4, '#4c523c'); tblGrad.addColorStop(1, '#26291e');
+    ctx.fillStyle = tblGrad; ctx.fill();
+
+    ctx.clip();
+    for (var i = 0; i < tablePatches.length; i++) {
+      var p = tablePatches[i];
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x * w, tableY + p.y * (h - tableY), p.w * w, p.h * (h - tableY));
+    }
+
+    ctx.strokeStyle = 'rgba(218, 222, 210, 0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, tableY + (h - tableY) * 0.46); ctx.lineTo(w, tableY + (h - tableY) * 0.46); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(w * 0.5, tableY + (h - tableY) * 0.46, w * 0.24, (h - tableY) * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeRect(w * 0.40, tableY + 6, w * 0.20, 26);
+    ctx.strokeRect(w * 0.72, tableY + (h - tableY) * 0.42, 34, 44);
+    ctx.restore();
+
+    ctx.strokeStyle = '#181414'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.14, tableY); ctx.lineTo(-26, h + 10);
+    ctx.moveTo(w * 0.86, tableY); ctx.lineTo(w + 26, h + 10);
+    ctx.stroke();
+    ctx.strokeStyle = '#3a2a28'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w * 0.14, tableY); ctx.lineTo(w * 0.86, tableY); ctx.stroke();
+
+    drawShellCounterDevice(w * 0.14, tableY + 34, lightPower);
+  }
+
+  function renderIntroScene(w, h) {
+    intro.timer += 0.016;
+    intro.stepAccum += 0.016;
+    if (intro.phase === 0) {
+      if (intro.timer < 0.05) sfxDoorOpen();
+      intro.doorOpen = Math.min(1, intro.timer / 1.8);
+      ctx.fillStyle = '#030304'; ctx.fillRect(0, 0, w, h);
+      var gap = intro.doorOpen * w * 0.42;
+      var hallGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.45, w * 0.48);
+      hallGrad.addColorStop(0, 'rgba(65, 22, 18, 0.9)');
+      hallGrad.addColorStop(1, '#020202');
+      ctx.fillStyle = hallGrad;
+      ctx.fillRect(w * 0.5 - gap, h * 0.12, gap * 2, h * 0.78);
+      ctx.fillStyle = '#141212'; ctx.strokeStyle = '#332826'; ctx.lineWidth = 3;
+      ctx.fillRect(0, 0, w * 0.5 - gap, h);
+      ctx.fillRect(w * 0.5 + gap, 0, w * 0.5 - gap, h);
+      ctx.strokeRect(w * 0.5 - gap - 18, h * 0.46, 12, 54);
+      ctx.strokeRect(w * 0.5 + gap + 6, h * 0.46, 12, 54);
+      if (intro.timer > 2.0) { intro.phase = 1; intro.timer = 0; intro.stepAccum = 0; }
+    } else if (intro.phase === 1) {
+      if (intro.stepAccum > 0.52) { sfxFootstep(); intro.stepAccum = 0; }
+      var p = Math.min(1, intro.timer / 2.2);
+      var bob = Math.sin(intro.timer * 12) * 5.5;
+      var sc = 0.76 + p * 0.24;
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.5 + bob);
+      ctx.scale(sc, sc);
+      ctx.translate(-w * 0.5, -h * 0.5);
+      drawRoomBackground(w, h, 0.22 + p * 0.25);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.72 - p * 0.4) + ')';
+      ctx.fillRect(0, 0, w, h);
+      if (intro.timer > 2.25) { intro.phase = 2; intro.timer = 0; sfxLampClick(); }
+    } else {
+      var flicker = intro.timer < 0.7 ? (Math.sin(intro.timer * 48) > 0.2 ? 1 : 0.15) : 1;
+      intro.lampOn = flicker;
+      drawRoomBackground(w, h, flicker);
+      drawDealerMonster(ctx, w * 0.5, h * 0.42 + Math.sin(anim.t * 2) * 2, 0.94, 0, false, false, false, 0);
+      ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0, 0.65 - intro.timer * 0.45) + ')';
+      ctx.fillRect(0, 0, w, h);
+      if (intro.timer > 1.75) finishIntro();
+    }
+  }
+
+  function drawTableItemSprite(type, x, y, sc) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+    if (type === 'glass') {
+      ctx.strokeStyle = '#2d2420'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(6, 5); ctx.lineTo(18, 16); ctx.stroke();
+      ctx.strokeStyle = '#8b7355'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-2, -3, 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(175, 225, 240, 0.48)'; ctx.beginPath(); ctx.arc(-2, -3, 8.5, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'soda') {
+      var g = ctx.createLinearGradient(-9, 0, 9, 0);
+      g.addColorStop(0, '#4f100b'); g.addColorStop(0.5, '#c9382b'); g.addColorStop(1, '#360906');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-9, -15, 18, 28, 3); ctx.fill();
+      ctx.fillStyle = '#d4d8dd'; ctx.fillRect(-9, -6, 18, 7);
+      ctx.fillStyle = '#b4b8bd'; ctx.fillRect(-8, -16, 16, 3);
+    } else if (type === 'cig') {
+      ctx.fillStyle = '#d8d0c0'; ctx.beginPath(); ctx.roundRect(-10, -13, 20, 25, 2); ctx.fill();
+      ctx.fillStyle = '#9e261e'; ctx.fillRect(-10, -13, 20, 8);
+      ctx.fillStyle = '#ece6d8'; ctx.fillRect(-6, -18, 3, 6);
+      ctx.fillStyle = '#d98c45'; ctx.fillRect(-6, -18, 3, 2);
+    } else if (type === 'saw') {
+      ctx.fillStyle = '#754626'; ctx.beginPath(); ctx.roundRect(-17, -6, 11, 14, 2); ctx.fill();
+      ctx.fillStyle = '#9ba3ab'; ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(18, -2); ctx.lineTo(18, 4); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#333'; for (var t = -4; t < 16; t += 4) ctx.fillRect(t, 4, 2, 3);
+    } else if (type === 'cuffs') {
+      ctx.strokeStyle = '#9ca4ad'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(-9, 1, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(9, 1, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#5c636b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-2, 1); ctx.lineTo(2, 1); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawTableItems(w, h) {
+    var tableY = h * 0.53;
+    state.dealerItems.slice(0, 6).forEach(function(item, idx) {
+      var side = idx % 2 === 0 ? -1 : 1;
+      var col = Math.floor(idx / 2);
+      drawTableItemSprite(item, w * 0.5 + side * (86 + col * 28), tableY + 24 + col * 14, 0.72);
+    });
+    state.playerItems.slice(0, 8).forEach(function(item, idx) {
+      var side = idx % 2 === 0 ? -1 : 1;
+      var col = Math.floor(idx / 2);
+      drawTableItemSprite(item, w * 0.5 + side * (98 + (col % 2) * 34), tableY + 92 + Math.floor(col / 2) * 28, 0.88);
+    });
+  }
+
+  function drawDetailedShotgunAt(x, y, rot, sc, isAimingAtPlayer) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(sc, sc);
+    if (isAimingAtPlayer) {
+      ctx.fillStyle = '#181414';
+      ctx.beginPath(); ctx.ellipse(0, 0, 38, 42, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#6c5c56'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(0, -14, 18, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#020202'; ctx.beginPath(); ctx.arc(0, -14, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#4c4240'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 18, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#0a0808'; ctx.beginPath(); ctx.arc(0, 18, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); return;
+    }
+    var stockGrad = ctx.createLinearGradient(-34, 0, 34, 0);
+    stockGrad.addColorStop(0, '#2a160c'); stockGrad.addColorStop(0.5, '#5c3620'); stockGrad.addColorStop(1, '#1e0f08');
+    ctx.fillStyle = stockGrad; ctx.beginPath(); ctx.roundRect(-24, 68, 48, 72, 6); ctx.fill();
+    var bodyGrad = ctx.createLinearGradient(-30, 0, 30, 0);
+    bodyGrad.addColorStop(0, '#241e1e'); bodyGrad.addColorStop(0.35, '#6e6560'); bodyGrad.addColorStop(0.75, '#4c2c28'); bodyGrad.addColorStop(1, '#181212');
+    ctx.fillStyle = bodyGrad; ctx.beginPath(); ctx.roundRect(-28, -92, 56, 168, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(130, 28, 22, 0.78)';
+    ctx.beginPath(); ctx.ellipse(10, -28, 18, 36, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-12, 26, 12, 26, -0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#120e0e'; ctx.fillRect(-20, -48, 22, 46);
+    ctx.fillStyle = '#8b837d'; ctx.fillRect(-19, -46, 5, 42);
+    var barrelLen = state.sawed ? 66 : 142;
+    var brGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+    brGrad.addColorStop(0, '#2e2a2a'); brGrad.addColorStop(0.5, '#968b84'); brGrad.addColorStop(1, '#201614');
+    ctx.fillStyle = brGrad; ctx.fillRect(-15, -92 - barrelLen, 30, barrelLen);
+    ctx.fillStyle = '#d4b45c'; ctx.fillRect(-2.5, -92 - barrelLen + 4, 5, 8);
+    ctx.fillStyle = '#1d1b1b'; ctx.fillRect(-24, -166, 48, 58);
+    ctx.fillStyle = '#3f3a3a';
+    for (var r = -160; r <= -116; r += 8) ctx.fillRect(-22, r, 44, 3.2);
+    ctx.restore();
+  }
+
+  // قیافه کلاسیک هیولا همراه با دایره‌های حلقه‌ای دور چشم و اطراف صورت
+  function drawDealerMonster(targetCtx, ox, oy, scale, hitFlash, smoking, drinking, aimAtPlayer, laughAmt, mode) {
+    if (!targetCtx) return;
+    targetCtx.save(); targetCtx.translate(ox, oy); targetCtx.scale(scale, scale);
+
+    // شانه‌ها و بدن سیاه در سایه
+    targetCtx.fillStyle = '#030202';
+    targetCtx.beginPath(); targetCtx.ellipse(0, 120, 126, 86, 0, 0, Math.PI * 2); targetCtx.fill();
+
+    // سر گرد و خاکی-گوشتی کلاسیک هیولا
+    var headGrad = targetCtx.createRadialGradient(-10, -20, 10, 0, -10, 95);
+    if (hitFlash > 0) {
+      headGrad.addColorStop(0, '#ff8070'); headGrad.addColorStop(0.6, '#aa1e16'); headGrad.addColorStop(1, '#300504');
+    } else {
+      headGrad.addColorStop(0, '#c09f90'); headGrad.addColorStop(0.45, '#866258'); headGrad.addColorStop(0.8, '#4e3530'); headGrad.addColorStop(1, '#180f0e');
+    }
+    targetCtx.fillStyle = headGrad;
+    targetCtx.beginPath(); targetCtx.ellipse(0, -10, 82, 78, 0, 0, Math.PI * 2); targetCtx.fill();
+
+    // دایره‌های تاریک/حلقه‌ای اطراف صورت و گونه‌ها (مطابق ورژن قبلی)
+    targetCtx.strokeStyle = 'rgba(42, 18, 16, 0.72)';
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath(); targetCtx.ellipse(0, -10, 74, 70, 0, 0, Math.PI * 2); targetCtx.stroke();
+    targetCtx.strokeStyle = 'rgba(28, 12, 10, 0.55)';
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath(); targetCtx.ellipse(0, -10, 62, 58, 0, 0, Math.PI * 2); targetCtx.stroke();
+
+    // چشم‌های گودافتاده سیاه با حلقه‌های دایره‌ای دور چشم
+    function drawHollowEye(ex, ey) {
+      targetCtx.save(); targetCtx.translate(ex, ey);
+      // حلقه‌های دایره‌ای دور چشم
+      targetCtx.strokeStyle = '#3a1a16';
+      targetCtx.lineWidth = 2.4;
+      targetCtx.beginPath(); targetCtx.arc(0, 0, 29, 0, Math.PI * 2); targetCtx.stroke();
+      targetCtx.strokeStyle = 'rgba(24, 10, 8, 0.8)';
+      targetCtx.lineWidth = 2;
+      targetCtx.beginPath(); targetCtx.arc(0, 0, 25, 0, Math.PI * 2); targetCtx.stroke();
+
+      targetCtx.fillStyle = '#3d1512'; targetCtx.beginPath(); targetCtx.ellipse(0, 0, 22, 23, 0, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.fillStyle = '#030202'; targetCtx.beginPath(); targetCtx.ellipse(0, 2, 16, 18, 0, 0, Math.PI * 2); targetCtx.fill();
+
+      // نقطه نورانی داخل چشم در حالت منو و خیلی قرمز/شیطانی در حالت باخت
+      if (mode === 'lose') {
+        var lg = targetCtx.createRadialGradient(0, 2, 2, 0, 2, 20);
+        lg.addColorStop(0, 'rgba(255, 255, 220, 0.95)');
+        lg.addColorStop(0.35, 'rgba(255, 25, 15, 0.95)');
+        lg.addColorStop(1, 'rgba(180, 0, 0, 0)');
+        targetCtx.fillStyle = lg;
+        targetCtx.beginPath(); targetCtx.arc(0, 2, 20, 0, Math.PI * 2); targetCtx.fill();
+      } else if (laughAmt > 0.1) {
+        targetCtx.fillStyle = 'rgba(255, 70, 50, ' + (0.55 * laughAmt) + ')';
+        targetCtx.beginPath(); targetCtx.arc(0, 2, 2.5, 0, Math.PI * 2); targetCtx.fill();
+      }
+      targetCtx.restore();
+    }
+    drawHollowEye(-33, -32);
+    drawHollowEye(33, -32);
+
+    // لبخند پهن و دندون‌های تیز هیولا (در حالت خنده منو بازتر و لرزان می‌شود)
+    var jawDrop = laughAmt ? (Math.sin(anim.t * 14) * 5 + 8) * laughAmt : 0;
+    targetCtx.fillStyle = '#080303';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-64, 12);
+    targetCtx.quadraticCurveTo(0, 84 + jawDrop, 64, 10);
+    targetCtx.quadraticCurveTo(0, 34 - jawDrop * 0.2, -64, 12);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.fillStyle = '#6c5a52';
+    var teethX = [-52, -40, -28, -15, -3, 9, 22, 34, 46];
+    for (var i = 0; i < teethX.length; i++) {
+      var tx = teethX[i];
+      var tTop = 20 + Math.pow(tx / 60, 2) * -8;
+      var tLen = 14 + (i % 2 === 0 ? 7 : 2);
+      targetCtx.beginPath();
+      targetCtx.moveTo(tx - 4.5, tTop);
+      targetCtx.lineTo(tx + 4.5, tTop);
+      targetCtx.lineTo(tx + (i % 2 ? -2 : 2), tTop + tLen);
+      targetCtx.closePath();
+      targetCtx.fill();
+    }
+
+    // وقتی بازیکن برنده می‌شود: صورت هیولا خونی و زخمی است
+    if (mode === 'win') {
+      targetCtx.save();
+      targetCtx.fillStyle = 'rgba(155, 8, 8, 0.85)';
+      // خون زیر چشم چپ و راست
+      targetCtx.beginPath(); targetCtx.roundRect(-38, -12, 10, 42, 4); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.roundRect(28, -10, 11, 36, 4); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.roundRect(-24, -14, 6, 26, 3); targetCtx.fill();
+      // خون روی پیشانی و گوشه دهان
+      targetCtx.beginPath(); targetCtx.ellipse(-12, -52, 26, 12, -0.2, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.ellipse(38, 38, 16, 24, 0.3, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.fillStyle = 'rgba(110, 4, 4, 0.9)';
+      targetCtx.beginPath(); targetCtx.ellipse(-44, 46, 14, 18, -0.2, 0, Math.PI * 2); targetCtx.fill();
+      // قطرات خون از چانه
+      targetCtx.fillStyle = 'rgba(185, 12, 12, 0.92)';
+      targetCtx.beginPath(); targetCtx.roundRect(-26, 54, 7, 30, 3); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.roundRect(6, 62, 8, 38, 4); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.roundRect(28, 52, 6, 26, 3); targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    // وقتی بازیکن برنده می‌شود: کلاه تولد سر هیولا + سوت‌های تولد
+    if (mode === 'win') {
+      targetCtx.save();
+      // کلاه تولد رنگی روی سر
+      targetCtx.translate(0, -86);
+      targetCtx.rotate(-0.08);
+      var hatGrad = targetCtx.createLinearGradient(-42, 0, 42, -88);
+      hatGrad.addColorStop(0, '#ff3b30');
+      hatGrad.addColorStop(0.5, '#ffcc00');
+      hatGrad.addColorStop(1, '#32ade6');
+      targetCtx.fillStyle = hatGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-42, 6);
+      targetCtx.lineTo(0, -86);
+      targetCtx.lineTo(42, 6);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#fff3b0';
+      targetCtx.lineWidth = 2.5;
+      targetCtx.stroke();
+      // پوم‌پوم بالای کلاه
+      targetCtx.fillStyle = '#fff066';
+      targetCtx.beginPath(); targetCtx.arc(0, -88, 9, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.restore();
+
+      // سوت تولد در حال دمیدن (چپ و راست)
+      var blow = Math.sin(anim.t * 18) * 10;
+      targetCtx.save();
+      targetCtx.translate(-74, 34);
+      targetCtx.rotate(-0.25);
+      targetCtx.fillStyle = '#ff9500';
+      targetCtx.beginPath(); targetCtx.roundRect(-24, -8, 28, 16, 4); targetCtx.fill();
+      targetCtx.fillStyle = '#ff2d55';
+      targetCtx.beginPath(); targetCtx.moveTo(-24, -8); targetCtx.lineTo(-56 - blow, -18); targetCtx.lineTo(-56 - blow, 18); targetCtx.lineTo(-24, 8); targetCtx.closePath(); targetCtx.fill();
+      targetCtx.restore();
+
+      targetCtx.save();
+      targetCtx.translate(74, 34);
+      targetCtx.rotate(0.25);
+      targetCtx.fillStyle = '#34c759';
+      targetCtx.beginPath(); targetCtx.roundRect(-4, -8, 28, 16, 4); targetCtx.fill();
+      targetCtx.fillStyle = '#5ac8fa';
+      targetCtx.beginPath(); targetCtx.moveTo(24, -8); targetCtx.lineTo(56 + blow, -18); targetCtx.lineTo(56 + blow, 18); targetCtx.lineTo(24, 8); targetCtx.closePath(); targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    if (aimAtPlayer) {
+      drawDetailedShotgunAt(0, 52, 0, 1.48, true);
+    } else if (targetCtx === ctx) {
+      targetCtx.save(); targetCtx.translate(0, 74);
+      targetCtx.fillStyle = '#5c4640'; targetCtx.fillRect(-52, -6, state.sawed ? 86 : 124, 9);
+      targetCtx.restore();
+    }
+
+    if (smoking) {
+      targetCtx.fillStyle = '#f3efe6'; targetCtx.fillRect(8, 22, 28, 6);
+      targetCtx.fillStyle = '#ff4a24'; targetCtx.beginPath(); targetCtx.arc(37, 25, 4.5, 0, Math.PI * 2); targetCtx.fill();
+    }
+    if (drinking) {
+      var cg = targetCtx.createLinearGradient(-16, 0, 16, 0);
+      cg.addColorStop(0, '#6e140e'); cg.addColorStop(0.4, '#e03e32'); cg.addColorStop(1, '#420a07');
+      targetCtx.fillStyle = cg; targetCtx.beginPath(); targetCtx.roundRect(-16, 2, 32, 46, 5); targetCtx.fill();
+    }
+    targetCtx.restore();
+  }
+
+  function drawPlayerShotgun(mode, t, mt) {
+    if (!ctx) return;
+    var w = canvas.width, h = canvas.height;
+    if (mode === 'inspect_gun') {
+      var p = Math.min(1, mt / 1.5);
+      // پس‌زمینه کمی تاریک‌تر برای تمرکز روی خزانه
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.48 * Math.min(1, p * 2.5)) + ')';
+      ctx.fillRect(0, 0, w, h);
+
+      // شاتگان که کج شده و خزانه‌اش باز است
+      var gunLift = Math.sin(Math.min(1, p * 1.4) * Math.PI * 0.5);
+      ctx.save();
+      ctx.translate(w * 0.52, h * (0.86 - gunLift * 0.22));
+      ctx.rotate(-0.32 + Math.sin(mt * 4.5) * 0.025);
+      // بدنه و لوله
+      ctx.fillStyle = '#241e1e';
+      ctx.beginPath(); ctx.roundRect(-95, -26, 210, 52, 6); ctx.fill();
+      ctx.fillStyle = '#5c4e48';
+      ctx.fillRect(-85, -22, 190, 12);
+      // خزانه باز
+      ctx.fillStyle = '#090707';
+      ctx.beginPath(); ctx.roundRect(-38, -20, 68, 36, 4); ctx.fill();
+
+      // فشنگ داخل خزانه (رنگ دقیق جنگی یا مشقی)
+      var isLive = anim.knownShell === 'live';
+      var shCol = isLive ? '#e63226' : '#2d93d6';
+      var shTop = isLive ? '#d4b44e' : '#b8e0f5';
+      // بدنه فشنگ
+      ctx.fillStyle = shCol;
+      ctx.beginPath(); ctx.roundRect(-32, -14, 46, 24, 3); ctx.fill();
+      // سر برنجی/نقره‌ای فشنگ
+      ctx.fillStyle = shTop;
+      ctx.fillRect(10, -14, 10, 24);
+      // درخشش روی فشنگ
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(-30, -11, 40, 5);
+      ctx.restore();
+
+      // ذره‌بین که با انیمیشن روی خزانه زوم می‌کند
+      var glassX = w * 0.50 + Math.sin(mt * 3.8) * 4;
+      var glassY = h * (0.58 + (1 - gunLift) * 0.14) + Math.cos(mt * 3.2) * 3;
+      var glassR = 54 + Math.sin(Math.min(1, p * 2.2) * Math.PI * 0.5) * 6;
+
+      // دسته ذره‌بین
+      ctx.save();
+      ctx.translate(glassX, glassY);
+      ctx.rotate(0.68);
+      ctx.fillStyle = '#2e1f16';
+      ctx.strokeStyle = '#140c08';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(glassR - 4, -9, 78, 18, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8b7355';
+      ctx.fillRect(glassR - 6, -11, 14, 22);
+      ctx.restore();
+
+      // افکت بزرگنمایی داخل عدسی ذره‌بین
+      ctx.save();
+      ctx.beginPath(); ctx.arc(glassX, glassY, glassR, 0, Math.PI * 2); ctx.clip();
+      var glowCol = isLive ? 'rgba(255, 65, 50, 0.28)' : 'rgba(65, 185, 255, 0.28)';
+      var lg = ctx.createRadialGradient(glassX, glassY, 8, glassX, glassY, glassR);
+      lg.addColorStop(0, glowCol);
+      lg.addColorStop(0.75, 'rgba(185, 225, 240, 0.16)');
+      lg.addColorStop(1, 'rgba(20, 40, 50, 0.45)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(glassX - glassR, glassY - glassR, glassR * 2, glassR * 2);
+
+      // فشنگ بزرگ‌شده داخل عدسی
+      ctx.save();
+      ctx.translate(glassX - 4, glassY + 4);
+      ctx.rotate(-0.32);
+      ctx.scale(1.55, 1.55);
+      ctx.fillStyle = isLive ? '#ff3b2f' : '#3ea8eb';
+      ctx.beginPath(); ctx.roundRect(-24, -12, 38, 22, 3); ctx.fill();
+      ctx.fillStyle = isLive ? '#f2d06b' : '#d2eefc';
+      ctx.fillRect(10, -12, 9, 22);
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      ctx.fillRect(-21, -9, 30, 5);
+      ctx.restore();
+
+      // رفلکس نور روی شیشه ذره‌بین
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(glassX, glassY, glassR - 10, -2.5, -1.6); ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(glassX, glassY, glassR - 16, 0.4, 1.0); ctx.stroke();
+      ctx.restore();
+
+      // قاب فلزی دور ذره‌بین
+      ctx.strokeStyle = '#9c8462';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(glassX, glassY, glassR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#3b2e1e';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(glassX, glassY, glassR + 3.5, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+    if (mode === 'saw_gun') {
+      var p = Math.min(1, mt / 1.15);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.42 * Math.min(1, p * 2.5)) + ')';
+      ctx.fillRect(0, 0, w, h);
+
+      // شاتگان روی میز با لرزش اره
+      var vib = Math.sin(mt * 55) * (p < 0.85 ? 2.5 : 0);
+      ctx.save();
+      ctx.translate(w * 0.5 + vib, h * 0.68);
+      // بدنه عقب تفنگ
+      ctx.fillStyle = '#3d2518';
+      ctx.beginPath(); ctx.roundRect(-145, -16, 65, 32, 4); ctx.fill();
+      ctx.fillStyle = '#252120';
+      ctx.fillRect(-82, -13, 82, 26);
+      // بخش جلوی لوله که بعد از اره شدن جدا می‌شود و می‌افتد
+      var cutFall = p > 0.78 ? Math.pow((p - 0.78) / 0.22, 2) * 95 : 0;
+      var cutRot = p > 0.78 ? ((p - 0.78) / 0.22) * 0.55 : 0;
+      ctx.fillStyle = '#5c5550';
+      ctx.fillRect(0, -10, 48, 20);
+      ctx.save();
+      ctx.translate(48, cutFall);
+      ctx.rotate(cutRot);
+      ctx.fillStyle = '#4e4844';
+      ctx.fillRect(0, -10, 74, 20);
+      ctx.restore();
+      // خط برش داغ
+      ctx.fillStyle = '#ff9a3c';
+      ctx.fillRect(46, -12, 4, 24);
+      ctx.restore();
+
+      // اره دستی در حال رفت و برگشت روی لوله
+      var sawStroke = Math.sin(mt * 30) * 18;
+      var sawDown = Math.min(1, p * 1.3) * 26;
+      ctx.save();
+      ctx.translate(w * 0.5 + 48 + sawStroke, h * 0.55 + sawDown);
+      ctx.rotate(-0.18 + Math.sin(mt * 30) * 0.04);
+      // تیغه فلزی اره
+      ctx.fillStyle = '#b4bcc4';
+      ctx.beginPath(); ctx.moveTo(-58, -6); ctx.lineTo(52, -4); ctx.lineTo(52, 6); ctx.lineTo(-58, 9); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#303438';
+      for (var t = -52; t < 48; t += 6) ctx.fillRect(t, 6, 3, 4);
+      // دسته چوبی اره
+      ctx.fillStyle = '#754424';
+      ctx.beginPath(); ctx.roundRect(48, -14, 34, 32, 5); ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+      return;
+    }
+    if (mode === 'cuffs_dealer') {
+      var p = Math.min(1, mt / 0.9);
+      var closeP = Math.min(1, p * 1.5);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.35 * Math.sin(p * Math.PI)) + ')';
+      ctx.fillRect(0, 0, w, h);
+      var cy = h * (0.68 - closeP * 0.24);
+      var gap = 46 - closeP * 20;
+      ctx.save();
+      ctx.translate(w * 0.5, cy);
+      ctx.scale(1.25 - closeP * 0.2, 1.25 - closeP * 0.2);
+      // دستبند سمت چپ و راست که روی هم قفل می‌شوند
+      ctx.strokeStyle = '#adb6bf'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(-gap, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(gap, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      // زنجیر وسط
+      ctx.strokeStyle = '#6c757d'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-gap + 22, 0); ctx.lineTo(gap - 22, 0); ctx.stroke();
+      if (closeP > 0.85) {
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 38 * (p - 0.55), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+    if (mode === 'cuffs_player') {
+      var p = Math.min(1, mt / 0.9);
+      var slam = Math.min(1, p * 1.6);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.48 * Math.sin(p * Math.PI)) + ')';
+      ctx.fillRect(0, 0, w, h);
+      var cy = h * (0.38 + slam * 0.34);
+      ctx.save();
+      ctx.translate(w * 0.5, cy);
+      ctx.scale(0.8 + slam * 0.65, 0.8 + slam * 0.65);
+      // مچ‌های بازیکن و دستبند بسته شده
+      ctx.fillStyle = '#8c6b5d';
+      ctx.beginPath(); ctx.roundRect(-64, 4, 44, 95, 14); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(20, 4, 44, 95, 14); ctx.fill();
+      ctx.strokeStyle = '#c4ccd4'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(-40, 12, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(40, 12, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#5f6870'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-16, 12); ctx.lineTo(16, 12); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+    if (mode === 'player_cig') {
+      var lift = Math.min(1, mt * 1.6);
+      ctx.save(); ctx.translate(w * 0.56, h - lift * 180);
+      ctx.fillStyle = '#a88476'; ctx.beginPath(); ctx.roundRect(-28, 0, 56, 130, 16); ctx.fill();
+      ctx.fillStyle = '#f3efe6'; ctx.fillRect(-6, -38, 9, 40);
+      ctx.fillStyle = '#ff4b2b'; ctx.beginPath(); ctx.arc(-1.5, -40, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); return;
+    }
+    if (mode === 'player_soda') {
+      var lift2 = Math.min(1, mt * 1.6);
+      ctx.save(); ctx.translate(w * 0.52, h - lift2 * 165); ctx.rotate(lift2 > 0.4 ? -0.85 : -0.12);
+      ctx.fillStyle = '#a88476'; ctx.beginPath(); ctx.roundRect(-28, 28, 56, 120, 16); ctx.fill();
+      ctx.fillStyle = '#c9382b'; ctx.beginPath(); ctx.roundRect(-24, -36, 48, 70, 7); ctx.fill();
+      ctx.restore(); return;
+    }
+    if (mode === 'player_shoot_dealer') {
+      var recoil = anim.muzzleFlash > 0 ? anim.muzzleFlash * 36 : 0;
+      drawDetailedShotgunAt(w * 0.58 + recoil * 0.3, h * 0.78 + recoil, -0.14 - recoil * 0.005, 0.96, false);
+      return;
+    }
+    if (mode === 'player_shoot_self') {
+      var liftSelf = Math.min(1, mt * 2.2);
+      drawDetailedShotgunAt(w * 0.5, h * (0.94 - liftSelf * 0.16), Math.PI * 0.5 * liftSelf, 1.0 + liftSelf * 0.28, false);
+      return;
+    }
+    drawDetailedShotgunAt(w * 0.72, h * 0.86, -0.34, 1.0, false);
+  }
+
+  function renderReloadPreview(w, h) {
+    if (anim.reloadPreview.length === 0) return;
+    ctx.save();
+    var count = anim.reloadPreview.length, gap = 28;
+    var startX = w * 0.5 - ((count - 1) * gap) / 2, y = h * 0.64;
+    ctx.fillStyle = 'rgba(8,6,6,0.82)';
+    ctx.beginPath(); ctx.roundRect(startX - 24, y - 26, (count - 1) * gap + 48, 52, 10); ctx.fill();
+    for (var i = 0; i < count; i++) {
+      var sx = startX + i * gap;
+      ctx.fillStyle = anim.reloadPreview[i] === 'live' ? '#d63a2e' : '#3a84b0';
+      ctx.beginPath(); ctx.roundRect(sx - 9, y - 16, 18, 28, 3); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // چراغ‌ها در اکثریت زمان خاموش هستند و فقط هر از گاهی کوتاه روشن می‌شوند
+  function updateFlickerLamps() {
+    if (anim.leftLampTimer > 0) {
+      anim.leftLampTimer--;
+      anim.leftLamp = (anim.leftLampTimer % 5 < 3) ? 1 : 0.1;
+      if (anim.leftLampTimer === 0) anim.leftLamp = 0;
+    } else if (Math.random() < 0.0022) {
+      anim.leftLampTimer = 14 + Math.floor(Math.random() * 20);
+    }
+
+    if (anim.rightLampTimer > 0) {
+      anim.rightLampTimer--;
+      anim.rightLamp = (anim.rightLampTimer % 6 < 3) ? 1 : 0.1;
+      if (anim.rightLampTimer === 0) anim.rightLamp = 0;
+    } else if (Math.random() < 0.0022) {
+      anim.rightLampTimer = 12 + Math.floor(Math.random() * 22);
+    }
+  }
+
+  function renderLoop() {
+    anim.t += 0.032; anim.modeT += 0.032;
+    if (anim.flashRed > 0) anim.flashRed -= 0.048;
+    if (anim.flashWhite > 0) anim.flashWhite -= 0.072;
+    if (anim.flashGreen > 0) anim.flashGreen -= 0.05;
+    if (anim.muzzleFlash > 0) anim.muzzleFlash -= 0.14;
+    if (anim.bloodAlpha > 0) anim.bloodAlpha -= 0.018;
+    if (anim.selfBlackout > 0) anim.selfBlackout -= 0.025;
+    if (anim.shake > 0) anim.shake *= 0.84;
+    updateFlickerLamps();
+
+    // انیمیشن هیولا بالای منو (شروع / برد خونی / باخت با خنده خیلی شیطانی)
+    if (mctx && byId('overlay').style.display !== 'none') {
+      mctx.clearRect(0, 0, menuCanvas.width, menuCanvas.height);
+      if (overlayMode === 'win') {
+        var winTremble = Math.sin(anim.t * 4) * 1.5;
+        drawDealerMonster(mctx, 120 + winTremble, 134, 1.0, 0, false, false, false, 0.6, 'win');
+        partyHornTimer -= 0.032;
+        if (partyHornTimer <= 0) { sfxPartyHorn(); partyHornTimer = 1.65; }
+      } else if (overlayMode === 'lose') {
+        var evilShakeX = Math.sin(anim.t * 36) * 4.5;
+        var evilBounceY = Math.abs(Math.sin(anim.t * 18)) * 8;
+        drawDealerMonster(mctx, 120 + evilShakeX, 122 + evilBounceY, 1.08 + Math.sin(anim.t * 18) * 0.04, 0, false, false, false, 2.2, 'lose');
+      } else {
+        var laughBounce = Math.sin(anim.t * 14) * 3.5;
+        drawDealerMonster(mctx, 120, 126 + laughBounce, 1.02, 0, false, false, false, 1.0, 'start');
+      }
+    }
+
+    if (ctx) {
+      var w = canvas.width, h = canvas.height;
+      if (intro.active) {
+        renderIntroScene(w, h);
+      } else {
+        drawRoomBackground(w, h, 1);
+        drawTableItems(w, h);
+        var sx = (Math.random() - 0.5) * anim.shake;
+        var sy = (Math.random() - 0.5) * anim.shake;
+        drawDealerMonster(
+          ctx,
+          w * 0.5 + sx, h * 0.42 + sy + Math.sin(anim.t * 2.0) * 3,
+          anim.mode === 'dealer_shoot_player' ? 1.24 : 0.94,
+          anim.mode === 'hit_dealer' ? 1 : 0,
+          anim.mode === 'dealer_cig', anim.mode === 'dealer_soda',
+          anim.mode === 'dealer_shoot_player',
+          0
+        );
+        for (var i = anim.smoke.length - 1; i >= 0; i--) {
+          var p = anim.smoke[i];
+          p.y -= 1.6; p.x += Math.sin(anim.t * 3.5 + i) * 0.9; p.r += 0.55; p.a -= 0.014;
+          if (p.a <= 0) { anim.smoke.splice(i, 1); continue; }
+          var sg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r);
+          sg.addColorStop(0, 'rgba(215,215,210,' + p.a + ')'); sg.addColorStop(1, 'rgba(120,120,120,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        if ((anim.mode === 'dealer_cig' || anim.mode === 'player_cig') && Math.random() < 0.45) {
+          anim.smoke.push({ x: w * 0.56, y: anim.mode === 'dealer_cig' ? h * 0.43 : h * 0.65, r: 5, a: 0.58 });
+        }
+        for (var s = anim.sparks.length - 1; s >= 0; s--) {
+          var sp = anim.sparks[s]; sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.35; sp.a -= 0.04;
+          if (sp.a <= 0) { anim.sparks.splice(s, 1); continue; }
+          ctx.fillStyle = 'rgba(255,210,90,' + sp.a + ')'; ctx.fillRect(sp.x, sp.y, 3, 3);
+        }
+        for (var e = anim.ejects.length - 1; e >= 0; e--) {
+          var ej = anim.ejects[e]; ej.x += ej.vx; ej.y += ej.vy; ej.vy += 0.48; ej.rot += ej.vr; ej.life -= 0.016;
+          if (ej.life <= 0) { anim.ejects.splice(e, 1); continue; }
+          ctx.save(); ctx.translate(ej.x, ej.y); ctx.rotate(ej.rot); ctx.globalAlpha = Math.max(0, ej.life);
+          ctx.fillStyle = ej.type === 'live' ? '#e03e32' : '#3a88b5'; ctx.fillRect(-10, -5, 16, 10);
+          ctx.restore();
+        }
+        drawPlayerShotgun(anim.mode, anim.t, anim.modeT);
+        renderReloadPreview(w, h);
+        if (anim.muzzleFlash > 0) {
+          var mx = w * 0.5, my = anim.mode === 'dealer_shoot_player' ? h * 0.48 : h * 0.50;
+          var fg = ctx.createRadialGradient(mx, my, 6, mx, my, 120 * anim.muzzleFlash + 25);
+          fg.addColorStop(0, 'rgba(255,250,210,' + anim.muzzleFlash + ')'); fg.addColorStop(1, 'rgba(255,40,0,0)');
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(mx, my, 130, 0, Math.PI * 2); ctx.fill();
+        }
+        if (anim.bloodAlpha > 0) {
+          var bg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.12, w * 0.5, h * 0.5, w * 0.85);
+          bg.addColorStop(0, 'rgba(180,15,10,0)'); bg.addColorStop(1, 'rgba(165,12,8,' + (anim.bloodAlpha * 0.82) + ')');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        }
+        if (anim.selfBlackout > 0) { ctx.fillStyle = 'rgba(0,0,0,' + anim.selfBlackout + ')'; ctx.fillRect(0, 0, w, h); }
+        if (anim.flashRed > 0) { ctx.fillStyle = 'rgba(205,28,20,' + (anim.flashRed * 0.62) + ')'; ctx.fillRect(0, 0, w, h); }
+        if (anim.flashWhite > 0) { ctx.fillStyle = 'rgba(240,245,240,' + (anim.flashWhite * 0.45) + ')'; ctx.fillRect(0, 0, w, h); }
+        if (anim.flashGreen > 0) { ctx.fillStyle = 'rgba(95,210,120,' + (anim.flashGreen * 0.28) + ')'; ctx.fillRect(0, 0, w, h); }
+      }
+    }
+    if (jctx && jumpCanvas && jumpscareTimer > 0) {
+      jumpscareTimer -= 0.032;
+      jumpCanvas.style.display = 'block';
+      var jw = jumpCanvas.width, jh = jumpCanvas.height;
+      jctx.fillStyle = (Math.floor(anim.t * 30) % 2 === 0) ? '#2b0000' : '#050000';
+      jctx.fillRect(0, 0, jw, jh);
+      var prog = Math.max(0, 1 - jumpscareTimer / 1.15);
+      var sc = 1.1 + prog * 1.55 + Math.sin(anim.t * 60) * 0.14;
+      var jx = jw * 0.5 + (Math.random() - 0.5) * 28;
+      var jy = jh * 0.48 + (Math.random() - 0.5) * 28;
+      drawDealerMonster(jctx, jx, jy, sc, 1, false, false, true, 3.2, 'lose');
+      if (jumpscareTimer <= 0) jumpCanvas.style.display = 'none';
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  renderLoop();
+
+  function renderUI() {
+    byId('roundLabel').textContent = 'راند ' + state.round + '/' + state.maxRounds;
+    var pHp = byId('playerHp'), dHp = byId('dealerHp');
+    pHp.innerHTML = ''; dHp.innerHTML = '';
+    for (var i = 0; i < state.maxHp; i++) {
+      pHp.innerHTML += '<div class="hp-pip ' + (i < state.playerHp ? 'player' : '') + '"></div>';
+      dHp.innerHTML += '<div class="hp-pip ' + (i < state.dealerHp ? 'dealer' : '') + '"></div>';
+    }
+    byId('liveCount').textContent = state.shells.filter(function(s){ return s === 'live'; }).length;
+    byId('blankCount').textContent = state.shells.filter(function(s){ return s === 'blank'; }).length;
+    byId('sawBadge').className = 'saw-badge' + (state.sawed ? ' show' : '');
+    byId('dealerCuffTag').className = 'cuff-pill' + (state.dealerCuffed ? ' show' : '');
+    byId('playerCuffTag').className = 'cuff-pill' + (state.playerCuffed ? ' show' : '');
+    var pRow = byId('playerItems'); pRow.innerHTML = '';
+    for (var idx = 0; idx < 8; idx++) {
+      if (idx < state.playerItems.length) {
+        (function(k, iIdx) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'item-3d';
+          b.innerHTML = '<span>' + ITEM_ICONS[k] + '</span><span>' + ITEM_NAMES[k] + '</span>';
+          b.disabled = state.turn !== 'player' || state.busy || intro.active;
+          b.onclick = function() { usePlayerItem(iIdx); };
+          pRow.appendChild(b);
+        })(state.playerItems[idx], idx);
+      } else {
+        var empty = document.createElement('div'); empty.className = 'item-3d empty'; pRow.appendChild(empty);
+      }
+    }
+    var dis = state.turn !== 'player' || state.busy || intro.active;
+    byId('shootDealerBtn').disabled = dis; byId('shootSelfBtn').disabled = dis;
+  }
+
+  function loadShells() {
+    var count = Math.floor(Math.random() * 4) + 3;
+    var live = Math.max(1, Math.min(count - 1, Math.round(count / 2 + (Math.random() - 0.5))));
+    var arr = [];
+    for (var i = 0; i < live; i++) arr.push('live');
+    for (var j = 0; j < count - live; j++) arr.push('blank');
+    anim.reloadPreview = arr.slice();
+    setTimeout(function() { anim.reloadPreview = []; }, 1700);
+    for (var k = arr.length - 1; k > 0; k--) {
+      var r = Math.floor(Math.random() * (k + 1)); var tmp = arr[k]; arr[k] = arr[r]; arr[r] = tmp;
+    }
+    state.shells = arr; state.dealerKnownShell = null; sfxRack();
+  }
+
+  function dealItems(amt) {
+    for (var i = 0; i < amt; i++) {
+      if (state.playerItems.length < 8) state.playerItems.push(ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)]);
+      if (state.dealerItems.length < 8) state.dealerItems.push(ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)]);
+    }
+  }
+
+  function startRound(num) {
+    state.round = num; state.maxHp = num === 1 ? 2 : (num === 2 ? 4 : 5);
+    state.playerHp = state.maxHp; state.dealerHp = state.maxHp;
+    state.playerItems = []; state.dealerItems = [];
+    state.sawed = false; state.playerCuffed = false; state.dealerCuffed = false;
+    state.turn = 'player'; state.busy = true;
+    loadShells(); dealItems(num === 1 ? 2 : 4);
+    renderUI(); setLog('راند ' + num + ' شروع شد — فشنگ‌ها را بشمارید!', 'info');
+    sleep(1850).then(function(){ state.busy = false; renderUI(); });
+  }
+
+  function showOverlay(title, desc, btn, mode) {
+    overlayMode = mode || 'start';
+    byId('overlayTitle').textContent = title; byId('overlayDesc').innerHTML = desc;
+    byId('startBtn').textContent = btn; byId('overlay').style.display = 'flex';
+    if (overlayMode === 'lose') {
+      jumpscareTimer = 1.15;
+      sfxJumpscare();
+    } else if (overlayMode === 'win') {
+      partyHornTimer = 0.05;
+      sfxPartyHorn();
+    }
+  }
+
+  function finishIntro() {
+    if (!intro.active) return;
+    intro.active = false;
+    byId('skipIntroBtn').className = 'intro-skip';
+    byId('hudBottom').style.opacity = '1'; byId('controlsBar').style.opacity = '1';
+    startRound(1);
+  }
+
+  function usePlayerItem(idx) {
+    if (state.turn !== 'player' || state.busy || intro.active) return;
+    var k = state.playerItems[idx];
+    if (k === 'saw' && state.sawed) return;
+    if (k === 'cuffs' && state.dealerCuffed) return;
+    if (k === 'cig' && state.playerHp >= state.maxHp) return;
+    state.playerItems.splice(idx, 1); state.busy = true; renderUI();
+
+    var run = Promise.resolve();
+    if (k === 'glass') {
+      sfxItem();
+      var next = state.shells[0]; anim.knownShell = next; setMode('inspect_gun');
+      setLog('داخل خزانه را با ذره‌بین می‌بینید...', 'info');
+      run = sleep(1400).then(function(){ setMode('idle'); setLog(next === 'live' ? 'فشنگ جنگی (قرمز) است!' : 'فشنگ مشقی (آبی) است!', next); });
+    } else if (k === 'soda') {
+      sfxItem();
+      var ej = state.shells.shift(); state.dealerKnownShell = null; setMode('player_soda');
+      setLog('نوشابه می‌خورید...', 'info');
+      run = sleep(750).then(function() {
+        sfxRack(); spawnEjectedShell(ej, canvas.width * 0.52, canvas.height * 0.65, -4.5 - Math.random() * 2, -6.5);
+        return sleep(650);
+      }).then(function(){ setMode('idle'); setLog('پوکه ' + (ej === 'live' ? 'جنگی' : 'مشقی') + ' پرتاب شد.', ej); return checkReloadOrEnd(); });
+    } else if (k === 'cig') {
+      sfxCigDrag();
+      state.playerHp = Math.min(state.maxHp, state.playerHp + 1); anim.flashGreen = 1; setMode('player_cig');
+      setLog('کام می‌گیرید و دود را بیرون می‌دهید (+۱ جان)...', 'info');
+      run = sleep(1450).then(function(){ setMode('idle'); });
+    } else if (k === 'saw') {
+      state.sawed = true; sfxSaw(); setMode('saw_gun');
+      spawnSparks(canvas.width * 0.45, canvas.height * 0.72, 22);
+      setLog('لوله شاتگان اره شد! (آسیب ۲×)', 'live');
+      run = sleep(1000).then(function(){ setMode('idle'); });
+    } else if (k === 'cuffs') {
+      sfxCuff();
+      setMode('cuffs_dealer');
+      state.dealerCuffed = true; setLog('به هیولا دستبند زدید! نوبت بعدی او می‌سوزد.', 'info');
+      run = sleep(950).then(function(){ setMode('idle'); });
+    }
+    run.then(function(ended){ if (!ended) { state.busy = false; renderUI(); } });
+  }
+
+  function shoot(target, isDealer) {
+    if (state.shells.length === 0 || intro.active) return;
+    if (!isDealer && state.busy) return;
+    state.busy = true;
+    var shooter = state.turn;
+    setMode(shooter === 'player' ? (target === 'dealer' ? 'player_shoot_dealer' : 'player_shoot_self') : (target === 'player' ? 'dealer_shoot_player' : 'dealer_shoot_self'));
+    sleep(520).then(function() {
+      var shell = state.shells.shift(); state.dealerKnownShell = null;
+      var dmg = state.sawed ? 2 : 1; state.sawed = false;
+      spawnEjectedShell(shell, canvas.width * 0.56, canvas.height * 0.62, 4.2 + Math.random() * 2, -5.8);
+      if (shell === 'live') {
+        sfxLive(); anim.flashRed = 1; anim.muzzleFlash = 1; anim.shake = 26;
+        spawnMuzzleSmoke(canvas.width * 0.5, canvas.height * 0.48, 8);
+        if (target === 'dealer') {
+          state.dealerHp = Math.max(0, state.dealerHp - dmg); setMode('hit_dealer');
+          setLog('بنگ! شلیک جنگی به هیولا (-' + dmg + ')', 'live');
+        } else {
+          state.playerHp = Math.max(0, state.playerHp - dmg); anim.bloodAlpha = 1;
+          if (shooter === 'player') anim.selfBlackout = 1;
+          setLog('بنگ! شلیک جنگی به شما (-' + dmg + ')', 'live');
+        }
+        renderUI();
+        return sleep(1100).then(function(){ setMode('idle'); return checkReloadOrEnd(); }).then(function(ended){ if (!ended) passTurn(shooter); });
+      } else {
+        sfxBlank(); anim.flashWhite = 1;
+        setLog(target === shooter ? 'تق! فشنگ مشقی (نوبت اضافه)' : 'تق! فشنگ مشقی بود.', 'blank');
+        renderUI();
+        return sleep(900).then(function(){ setMode('idle'); return checkReloadOrEnd(); }).then(function(ended){
+          if (ended) return;
+          if (target === shooter) { state.busy = false; renderUI(); if (shooter === 'dealer') dealerTurn(); return; }
+          passTurn(shooter);
+        });
+      }
+    });
+  }
+
+  function passTurn(shooter) {
+    var next = shooter === 'player' ? 'dealer' : 'player';
+    if (next === 'dealer' && state.dealerCuffed) { state.dealerCuffed = false; state.turn = 'player'; setLog('هیولا در دستبند است! دوباره نوبت شما.', 'info'); state.busy = false; renderUI(); return; }
+    if (next === 'player' && state.playerCuffed) { state.playerCuffed = false; state.turn = 'dealer'; setLog('شما در دستبند هستید! نوبت هیولا.', 'info'); renderUI(); dealerTurn(); return; }
+    state.turn = next; renderUI();
+    if (next === 'dealer') dealerTurn(); else { state.busy = false; renderUI(); }
+  }
+
+  function checkReloadOrEnd() {
+    if (state.dealerHp <= 0) {
+      if (state.round < state.maxRounds) { setLog('راند ' + state.round + ' را بردید!', 'info'); return sleep(1300).then(function(){ startRound(state.round + 1); return true; }); }
+      showOverlay('پیروز شدید!', 'هیولا در تمام ۳ راند شکست خورد.', 'بازی دوباره', 'win'); return Promise.resolve(true);
+    }
+    if (state.playerHp <= 0) { showOverlay('باختید!', 'در راند ' + state.round + ' شکست خوردید.', 'تلاش مجدد', 'lose'); return Promise.resolve(true); }
+    if (state.shells.length === 0) { loadShells(); dealItems(2); setLog('خشاب جدید شارژ شد — فشنگ‌ها را ببینید!', 'info'); renderUI(); return sleep(1800).then(function(){ return false; }); }
+    return Promise.resolve(false);
+  }
+
+  function dealerTurn() {
+    state.busy = true; renderUI();
+    sleep(700).then(function step() {
+      if (state.shells.length === 0) return;
+      var liveProb = state.shells.filter(function(s){ return s === 'live'; }).length / state.shells.length;
+      var cig = state.dealerItems.indexOf('cig');
+      if (cig !== -1 && state.dealerHp < state.maxHp) {
+        state.dealerItems.splice(cig, 1); state.dealerHp++; sfxCigDrag();
+        setMode('dealer_cig'); setLog('هیولا کام می‌گیرد...', 'info'); renderUI();
+        return sleep(1400).then(function(){ setMode('idle'); step(); });
+      }
+      var cuff = state.dealerItems.indexOf('cuffs');
+      if (cuff !== -1 && !state.playerCuffed && state.shells.length > 1) {
+        state.dealerItems.splice(cuff, 1); state.playerCuffed = true; sfxCuff();
+        setMode('cuffs_player');
+        setLog('هیولا به شما دستبند زد!', 'info'); renderUI();
+        return sleep(950).then(function(){ setMode('idle'); step(); });
+      }
+      var glass = state.dealerItems.indexOf('glass');
+      if (glass !== -1 && state.dealerKnownShell === null && state.shells.length > 1) {
+        state.dealerItems.splice(glass, 1); state.dealerKnownShell = state.shells[0]; sfxItem();
+        setLog('هیولا با ذره‌بین داخل خزانه را نگاه کرد...', 'info'); renderUI(); return sleep(850).then(step);
+      }
+      var saw = state.dealerItems.indexOf('saw');
+      if (saw !== -1 && !state.sawed && (state.dealerKnownShell === 'live' || liveProb >= 0.7)) {
+        state.dealerItems.splice(saw, 1); state.sawed = true; sfxSaw();
+        setMode('saw_gun');
+        spawnSparks(canvas.width * 0.5, canvas.height * 0.65, 22);
+        setLog('هیولا لوله را اره کرد! (۲× آسیب)', 'live'); renderUI();
+        return sleep(1100).then(function(){ setMode('idle'); step(); });
+      }
+      var soda = state.dealerItems.indexOf('soda');
+      if (soda !== -1 && state.dealerKnownShell === 'blank' && state.shells.length > 1) {
+        state.dealerItems.splice(soda, 1); var ej = state.shells.shift(); state.dealerKnownShell = null;
+        setMode('dealer_soda'); setLog('هیولا نوشابه می‌خورد...', 'info'); renderUI();
+        return sleep(750).then(function() { sfxRack(); spawnEjectedShell(ej, canvas.width * 0.5, canvas.height * 0.48, -4.5, -5.5); return sleep(550); })
+          .then(function(){ setMode('idle'); checkReloadOrEnd().then(function(ended){ if (!ended) step(); }); });
+      }
+      var target = 'player';
+      if (state.dealerKnownShell === 'live') target = 'player';
+      else if (state.dealerKnownShell === 'blank') target = 'dealer';
+      else if (liveProb < 0.45 && !state.sawed) target = 'dealer';
+      setLog(target === 'player' ? 'هیولا اسلحه را به سمت شما گرفت...' : 'هیولا به سمت خودش گرفت...', 'info');
+      sleep(750).then(function(){ shoot(target, true); });
+    });
+  }
+
+  function startGame() {
+    initAudio();
+    byId('overlay').style.display = 'none';
+    byId('hudBottom').style.opacity = '0.25'; byId('controlsBar').style.opacity = '0.25';
+    byId('skipIntroBtn').className = 'intro-skip show';
+    intro.active = true; intro.phase = 0; intro.timer = 0; intro.stepAccum = 0; intro.doorOpen = 0;
+  }
+
+  byId('startBtn').onclick = startGame;
+  byId('creatorBtn').onclick = function() { byId('creatorModal').className = 'creator-modal show'; };
+  byId('creatorCloseBtn').onclick = function() { byId('creatorModal').className = 'creator-modal'; };
+  byId('creatorModal').onclick = function(e) { if (e.target === byId('creatorModal')) byId('creatorModal').className = 'creator-modal'; };
+  byId('skipIntroBtn').onclick = finishIntro;
+  byId('shootDealerBtn').onclick = function(){ initAudio(); shoot('dealer', false); };
+  byId('shootSelfBtn').onclick = function(){ initAudio(); shoot('player', false); };
+  byId('soundToggle').onclick = function(){ soundEnabled = !soundEnabled; byId('soundToggle').textContent = soundEnabled ? '🔊' : '🔇'; };
+  byId('musicToggle').onclick = function() {
+    musicEnabled = !musicEnabled;
+    if (musicGain && audioCtx) musicGain.gain.setTargetAtTime(musicEnabled ? 0.22 : 0.0, audioCtx.currentTime, 0.08);
+    byId('musicToggle').textContent = musicEnabled ? '🎵' : '🎶';
+  };
+})();
+</script>
+</body>
+</html>
